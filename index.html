@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Iceland — July 5–12, 2026</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root {
+    --bg: #0e1420;
+    --panel: #151d2e;
+    --panel-2: #1b2538;
+    --text: #e8edf6;
+    --muted: #94a3bd;
+    --line: #263350;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* ---------- Sidebar ---------- */
+  #sidebar {
+    width: 400px;
+    min-width: 400px;
+    height: 100%;
+    overflow-y: auto;
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+  }
+  #sidebar::-webkit-scrollbar { width: 8px; }
+  #sidebar::-webkit-scrollbar-thumb { background: #2c3a5c; border-radius: 4px; }
+
+  header {
+    padding: 22px 20px 16px;
+    background: linear-gradient(160deg, #16213a 0%, #101727 100%);
+    border-bottom: 1px solid var(--line);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  header h1 {
+    font-size: 21px;
+    letter-spacing: 0.3px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  header .sub { color: var(--muted); font-size: 13px; margin-top: 5px; }
+  .stats {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .stat {
+    flex: 1;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 8px 6px;
+    text-align: center;
+  }
+  .stat b { display: block; font-size: 16px; }
+  .stat span { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+  .overview-btn {
+    margin-top: 12px;
+    width: 100%;
+    padding: 9px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: rgba(255,255,255,0.06);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .overview-btn:hover { background: rgba(255,255,255,0.12); }
+
+  /* ---------- Day cards ---------- */
+  #days { padding: 14px 14px 30px; }
+  .day-card {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    cursor: pointer;
+  }
+  .day-card.active {
+    border-color: var(--day-color);
+    box-shadow: 0 0 0 1px var(--day-color), 0 6px 24px rgba(0,0,0,0.35);
+  }
+  .day-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 14px;
+  }
+  .day-num {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    border-radius: 11px;
+    background: var(--day-color);
+    color: #0b101c;
+    font-weight: 800;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .day-meta { flex: 1; min-width: 0; }
+  .day-date { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+  .day-title { font-size: 14px; font-weight: 700; margin-top: 2px; line-height: 1.3; }
+  .day-badges { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+  .day-drive {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--line);
+    padding: 4px 8px;
+    border-radius: 999px;
+  }
+  .day-drive.hikeb { color: #9fd8a8; border-color: #3a5a44; }
+  .time-plan {
+    font-size: 11.5px;
+    color: #c4cee2;
+    background: rgba(255,255,255,0.04);
+    border-left: 3px solid var(--day-color);
+    border-radius: 0 8px 8px 0;
+    padding: 7px 10px;
+    margin-bottom: 10px;
+    line-height: 1.5;
+  }
+  .dur {
+    font-size: 10px;
+    font-weight: 700;
+    color: #9fd8a8;
+    background: rgba(123,211,137,0.12);
+    border: 1px solid #3a5a44;
+    border-radius: 4px;
+    padding: 1px 5px;
+    margin-left: 6px;
+    vertical-align: 1px;
+    white-space: nowrap;
+  }
+  .book {
+    margin-left: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #8fc2ff;
+    text-decoration: none;
+    background: rgba(91,156,245,0.14);
+    border: 1px solid #2e4a78;
+    border-radius: 999px;
+    padding: 3px 9px;
+    white-space: nowrap;
+  }
+  .book:hover { background: rgba(91,156,245,0.28); }
+  .pp-desc a { color: #8fc2ff; }
+  .pp-book {
+    display: inline-block;
+    margin-top: 7px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #8fc2ff;
+    text-decoration: none;
+    border: 1px solid #2e4a78;
+    border-radius: 999px;
+    padding: 3px 10px;
+  }
+  .day-body {
+    display: none;
+    padding: 0 14px 14px;
+  }
+  .day-card.active .day-body { display: block; }
+  .day-desc { font-size: 12.5px; color: var(--muted); line-height: 1.5; margin-bottom: 10px; }
+  .camp-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,255,255,0.05);
+    border: 1px dashed var(--day-color);
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    font-size: 12.5px;
+  }
+  .camp-line b { font-weight: 700; }
+  .camp-line .price { margin-left: auto; color: var(--muted); font-size: 11px; white-space: nowrap; }
+  .stop {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 7px 6px;
+    border-radius: 8px;
+    font-size: 13px;
+    transition: background 0.12s;
+  }
+  .stop:hover { background: rgba(255,255,255,0.07); }
+  .stop .ico { font-size: 15px; width: 20px; text-align: center; line-height: 1.3; }
+  .stop .s-name { font-weight: 600; }
+  .stop .s-desc { font-size: 11.5px; color: var(--muted); margin-top: 1px; line-height: 1.4; }
+  .stop .opt {
+    font-size: 9.5px;
+    color: #f4c560;
+    border: 1px solid #f4c56055;
+    border-radius: 4px;
+    padding: 1px 4px;
+    margin-left: 6px;
+    vertical-align: 1px;
+    letter-spacing: 0.5px;
+  }
+
+  footer-note {
+    display: block;
+    padding: 0 20px 24px;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* ---------- Map ---------- */
+  #map { flex: 1; height: 100%; background: #0c1320; }
+  .leaflet-container { font: inherit; }
+
+  .camp-pin {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px; height: 34px;
+    background: var(--pin, #fff);
+    border: 2.5px solid #0e1420;
+    border-radius: 50% 50% 50% 6px;
+    font-size: 16px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.5);
+  }
+  .sight-dot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px; height: 26px;
+    background: #ffffff;
+    border: 2.5px solid var(--pin, #555);
+    border-radius: 50%;
+    font-size: 13px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.45);
+  }
+
+  .leaflet-popup-content-wrapper {
+    background: #1b2538;
+    color: var(--text);
+    border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+  }
+  .leaflet-popup-tip { background: #1b2538; }
+  .leaflet-popup-content { margin: 12px 16px; font-size: 13px; line-height: 1.45; }
+  .pp-day {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: #0b101c;
+    background: var(--ppc, #888);
+    border-radius: 5px;
+    padding: 2px 7px;
+    margin-bottom: 6px;
+  }
+  .pp-name { font-size: 14.5px; font-weight: 700; margin-bottom: 3px; }
+  .pp-desc { color: #aab6cf; font-size: 12px; }
+
+  .legend {
+    position: absolute;
+    bottom: 24px;
+    right: 12px;
+    z-index: 800;
+    background: rgba(21,29,46,0.92);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: var(--text);
+    backdrop-filter: blur(6px);
+  }
+  .legend div { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+  .legend .sw { width: 18px; height: 4px; border-radius: 2px; }
+
+  /* ---------- Mobile ---------- */
+  @media (max-width: 760px) {
+    body { flex-direction: column; }
+    #sidebar { width: 100%; min-width: 0; height: 48%; order: 2; border-right: none; border-top: 1px solid var(--line); }
+    #map { height: 52%; }
+    .legend { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="sidebar">
+  <header>
+    <h1>🇮🇸 Iceland Road Trip</h1>
+    <div class="sub">July 5 – 12, 2026 · Highlands + Ring Road loop, camping</div>
+    <div class="stats">
+      <div class="stat"><b>8</b><span>days</span></div>
+      <div class="stat"><b>~28 h</b><span>driving</span></div>
+      <div class="stat"><b>7</b><span>camp nights</span></div>
+      <div class="stat"><b>10–20 h</b><span>hiking</span></div>
+    </div>
+    <button class="overview-btn" onclick="showOverview()">🗺️ Show full route</button>
+  </header>
+  <div id="days"></div>
+  <footer-note>
+    ⛺ Dashed boxes = where we sleep each night. Click a day to zoom its route; click any stop to fly to it.
+    F225, F35 &amp; F347 are highland gravel roads — 4×4 required, check <b>road.is</b> &amp; <b>safetravel.is</b> for openings (usually open by early July).
+  </footer-note>
+</div>
+
+<div id="map"></div>
+<div class="legend" id="legend"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* ================= DATA ================= */
+/* type: camp | sight | hike | town | air   opt: optional stop */
+const DAYS = [
+{
+  num: 1, date: "Sat · July 5", color: "#f95d6a",
+  title: "Arrive → Reykjadalur hot river → F225 → Landmannalaugar",
+  drive: "3.5 h", hike: "≈3.5 h",
+  plan: "Land + car + groceries by ~11:00 · Reykjadalur 12:00–15:30 (incl. soak) · highland drive · evening lava-field stroll + hot-pool soak at camp",
+  desc: "Land at KEF, pick up the 4×4, grocery run (Bónus/Krónan in Reykjavík or Selfoss). Hike Reykjadalur and soak in the hot river, then head up Route 26 and take F225 (Landmannaleið) past Hekla into the highlands.",
+  camp: { name: "Landmannalaugar Campsite (FÍ)", price: "~$28 pp/night", coords: [63.9831, -19.0606],
+          url: "https://www.fi.is/en/mountain-huts/all-mountain-huts/landmannalaugar",
+          desc: "Ferðafélag Íslands site at the trailhead — natural hot spring pool right by camp. Camping is pay-on-arrival; huts & info via fi.is." },
+  stops: [
+    { name: "Keflavík Airport (KEF)", ico: "🛬", coords: [63.9850, -22.6056], type: "air", desc: "Arrival — pick up 4×4 rental." },
+    { name: "Grocery stop", ico: "🛒", coords: [64.1400, -21.9100], desc: "Stock up in Reykjavík (Bónus/Krónan) — last big supermarkets before the highlands." },
+    { name: "Reykjadalur Hot River", ico: "♨️", coords: [64.0233, -21.2117], type: "hike", dur: "3 h", desc: "~3 km hike up the steaming valley to a bathable hot river. Bring towel + swimsuit." },
+    { name: "F225 Landmannaleið", ico: "🚙", coords: [64.0270, -19.5200], desc: "Highland track skirting Hekla volcano — black sand, lava fields, river fords near the end." },
+    { name: "Landmannalaugar", ico: "🌋", coords: [63.9831, -19.0606], desc: "Rhyolite mountains in orange/green/pink. Evening soak in the natural hot pool." },
+    { name: "Laugahraun lava walk", ico: "🥾", coords: [63.9890, -19.0730], type: "hike", dur: "45 min", opt: true, desc: "Easy evening loop across the obsidian-flecked lava field behind camp — straight into the hot spring after." },
+  ],
+  route: [[63.9850,-22.6056],[64.0200,-22.3000],[64.0900,-21.9900],[64.1400,-21.9100],[64.0600,-21.5500],[64.0233,-21.2117],[63.9990,-21.1800],[63.9331,-20.9971],[63.8457,-20.3957],[63.9200,-20.2400],[63.9700,-20.1500],[64.0400,-19.9300],[64.0500,-19.7500],[64.0270,-19.5200],[63.9950,-19.2200],[63.9831,-19.0606]]
+},
+{
+  num: 2, date: "Sun · July 6", color: "#ff9e44",
+  title: "South Coast waterfall day → Vík",
+  drive: "3 h", hike: "1–4 h",
+  plan: "Optional Bláhnúkur summit 08:00 · roll out via F225 by 10:30 · Seljalandsfoss lunch · Skógafoss + Kvernufoss afternoon · Dyrhólaey puffins after 18:00 (birds return from sea)",
+  desc: "Back out via F225 to Route 1, then the classic south coast run: two big waterfalls, puffins on the Dyrhólaey cliffs, black sand at Reynisfjara.",
+  camp: { name: "Vík Campsite (Tjaldsvæðið Vík)", price: "in town", coords: [63.4214, -19.0083],
+          url: "http://www.vikcamping.is",
+          desc: "Grassy site under the Reynisfjall cliffs, walking distance to town, showers & kitchen shelter." },
+  stops: [
+    { name: "Bláhnúkur summit", ico: "🥾", coords: [63.9755, -19.0697], type: "hike", dur: "2.5 h", opt: true, desc: "'Blue Peak' loop straight from camp — 360° over the whole rhyolite range. The single best short hike in Landmannalaugar; go before breaking camp." },
+    { name: "Seljalandsfoss", ico: "💧", coords: [63.6156, -19.9886], dur: "45 min", desc: "The waterfall you can walk behind. Gljúfrabúi hides in a canyon 600 m north — duck through the crack in the rock." },
+    { name: "Skógafoss", ico: "💧", coords: [63.5321, -19.5114], dur: "30 min", desc: "60 m curtain of water — climb the stairs for the view from the top." },
+    { name: "Skógá waterfall staircase", ico: "🥾", coords: [63.5280, -19.5070], type: "hike", dur: "1.5–2 h", opt: true, desc: "Continue past the top of Skógafoss up the Fimmvörðuháls trail — a new waterfall every few hundred metres. Turn around whenever; the first 2–3 km are the best." },
+    { name: "Kvernufoss", ico: "💧", coords: [63.5260, -19.4730], type: "hike", dur: "45 min", opt: true, desc: "Hidden gorge waterfall you can walk behind, 5 min east of Skógar by the museum — a quiet antidote to the Skógafoss crowds." },
+    { name: "Dyrhólaey Viewpoint", ico: "🐦", coords: [63.4027, -19.1306], desc: "Puffin viewing on the cliffs + the famous rock arch. Best birds in the evening." },
+    { name: "Reynisfjara Black Sand Beach", ico: "🌊", coords: [63.4063, -19.0445], opt: true, desc: "Basalt columns & sea stacks. Mind the sneaker waves — seriously." },
+    { name: "Vík í Mýrdal", ico: "🏘️", coords: [63.4187, -19.0060], type: "town", desc: "Southernmost village — fuel, food, the famous red-roofed church." },
+  ],
+  route: [[63.9831,-19.0606],[63.9950,-19.2200],[64.0270,-19.5200],[64.0500,-19.7500],[64.0400,-19.9300],[63.9700,-20.1500],[63.9200,-20.2400],[63.8457,-20.3957],[63.7530,-20.2238],[63.6156,-19.9886],[63.5500,-19.7000],[63.5321,-19.5114],[63.4700,-19.3300],[63.4150,-19.1500],[63.4027,-19.1306],[63.4063,-19.0445],[63.4214,-19.0083]]
+},
+{
+  num: 3, date: "Mon · July 7", color: "#f4c560",
+  title: "Vík → Skaftafell hikes → Glacier Lagoon → Haukafell",
+  drive: "3.5 h", hike: "2–5 h",
+  plan: "Fjaðrárgljúfur rim walk mid-morning · Skaftafell ~12:30 — Svartifoss hike + lunch · Múlagljúfur if keen · lagoon + Diamond Beach late afternoon · on to Haukafell, optional evening glacier walk",
+  desc: "Cross the Mýrdalssandur and Eldhraun lava field, hike at Skaftafell on the way through, watch icebergs drift to sea at Jökulsárlón, then keep rolling east — no backtracking — to camp under the Fláajökull glacier tongue.",
+  camp: { name: "Haukafell Campsite", price: "by Fláajökull", coords: [64.3458, -15.5039],
+          url: "https://haukafell.is",
+          desc: "Remote forestry-society site in a birch wood under the Fláajökull glacier tongue, 40 min east of Jökulsárlón — fire pits, glacier views, and a walking trail to the ice straight from the site." },
+  stops: [
+    { name: "Fjaðrárgljúfur Canyon", ico: "🏞️", coords: [63.7714, -18.1716], dur: "1 h", opt: true, desc: "2-km serpentine moss canyon — easy rim path, short detour off Route 1." },
+    { name: "Múlagljúfur Canyon", ico: "🥾", coords: [64.0160, -16.4060], type: "hike", dur: "2–2.5 h", opt: true, desc: "Iceland's best-kept-secret hike — waterfalls pouring into a mossy gorge with Öræfajökull looming above. Unmarked gravel turnoff just west of Fjallsárlón; you'll likely have it to yourself." },
+    { name: "Jökulsárlón Glacier Lagoon", ico: "🧊", coords: [64.0784, -16.2306], desc: "Icebergs calving off Breiðamerkurjökull, seals cruising between them." },
+    { name: "Diamond Beach", ico: "💎", coords: [64.0745, -16.2280], desc: "Ice chunks glittering on black sand, just across the bridge from the lagoon." },
+    { name: "Glacier view — Svínafellsjökull", ico: "🏔️", coords: [63.9930, -16.8740], opt: true, desc: "Drive-up glacier tongue viewpoint near Skaftafell." },
+    { name: "Svartifoss (Skaftafell hike)", ico: "💧", coords: [64.0275, -16.9750], type: "hike", dur: "1.5 h", desc: "Waterfall over black basalt organ pipes — round trip from the visitor centre. Extend via Sjónarsker viewpoint (+30 min) for the glacier panorama." },
+    { name: "Skaftafellsjökull trail", ico: "🥾", coords: [64.0190, -16.9290], type: "hike", dur: "1.5 h", opt: true, desc: "Flat out-and-back from the visitor centre to the glacier snout and its meltwater lagoon — easy alternative (or addition) to Svartifoss." },
+    { name: "Fláajökull glacier walk", ico: "🥾", coords: [64.3650, -15.5450], type: "hike", dur: "1.5–2 h", opt: true, desc: "Trail straight from the Haukafell campsite to the crevassed snout of Fláajökull and its lagoon — a private glacier to end the day, lit until midnight in July." },
+  ],
+  route: [[63.4214,-19.0083],[63.4600,-18.7000],[63.5400,-18.4500],[63.7000,-18.2000],[63.7870,-18.0464],[63.8200,-17.8000],[63.8600,-17.5500],[63.9300,-17.2500],[64.0162,-16.9665],[63.9930,-16.8740],[63.9550,-16.7600],[63.9200,-16.6200],[63.9600,-16.4500],[64.0150,-16.3740],[64.0745,-16.2280],[64.0784,-16.2306],[64.1100,-16.0300],[64.1800,-15.8500],[64.2300,-15.7000],[64.2700,-15.5800],[64.2900,-15.4700],[64.3458,-15.5039]]
+},
+{
+  num: 4, date: "Tue · July 8", color: "#7bd389",
+  title: "East Fjords → Grímsstaðir (near Dettifoss)",
+  drive: "4–4.5 h", hike: "~1 h",
+  plan: "Off by 09:30 (or morning Fláajökull walk first) · Höfn fuel + early langoustine lunch · Vestrahorn ~12:30 · fjord villages through the afternoon · Fardagafoss leg-stretcher · camp by ~19:00",
+  desc: "Still the longest drive, but Haukafell gives you a head start: around the corner to Höfn, then the winding East Fjords road through fishing villages, over the highland desert to Grímsstaðir.",
+  camp: { name: "Grímsstaðir tjaldstæði", price: "farm site", coords: [65.6410, -16.1190],
+          url: "https://www.google.com/maps/search/Gr%C3%ADmssta%C3%B0ir+%C3%A1+Fj%C3%B6llum+camping", urlLabel: "Map ↗",
+          desc: "Quiet farm campsite at Grímsstaðir á Fjöllum — pay on arrival, no online booking. Perfectly placed for an early Dettifoss start. Bookable backup 15 min away with restaurant & turf houses: <a href='https://www.fjalladyrd.is' target='_blank' rel='noopener'>Fjalladýrð at Möðrudalur</a>." },
+  stops: [
+    { name: "Höfn", ico: "🦞", coords: [64.2539, -15.2082], type: "town", desc: "Langoustine capital of Iceland — lunch stop, fuel up." },
+    { name: "Vestrahorn / Stokksnes", ico: "🏔️", coords: [64.2460, -14.9760], opt: true, desc: "Batman-spire mountain over a black dune beach. Small entry fee at the Viking Café." },
+    { name: "Hvalnes Lighthouse", ico: "🗼", coords: [64.4030, -14.5420], opt: true, desc: "Orange lighthouse on a black pebble spit below Eystrahorn." },
+    { name: "Djúpivogur", ico: "🏘️", coords: [64.6561, -14.2829], type: "town", desc: "Sleepy fjord village — the Eggin í Gleðivík egg sculptures." },
+    { name: "Petra's Stone Collection", ico: "💎", coords: [64.8330, -13.8700], opt: true, desc: "Famous mineral collection in Stöðvarfjörður." },
+    { name: "Egilsstaðir", ico: "⛽", coords: [65.2669, -14.3948], type: "town", desc: "East-Iceland hub — last big fuel/grocery stop before the highlands." },
+    { name: "Fardagafoss", ico: "🥾", coords: [65.2710, -14.3490], type: "hike", dur: "1 h", opt: true, desc: "Short, steep walk to a waterfall with a cave behind it, looking out over Egilsstaðir — the perfect leg-stretcher after a day in the car." },
+  ],
+  route: [[64.3458,-15.5039],[64.2900,-15.4700],[64.2600,-15.3800],[64.2539,-15.2082],[64.2460,-14.9760],[64.3300,-14.8500],[64.4030,-14.5420],[64.5300,-14.5000],[64.6561,-14.2829],[64.7300,-14.3500],[64.7900,-14.4300],[64.7700,-14.2000],[64.7900,-14.0100],[64.8330,-13.8700],[64.9290,-14.0110],[65.0390,-14.2130],[65.1300,-14.2800],[65.2669,-14.3948],[65.3600,-14.8500],[65.5000,-15.4500],[65.6000,-15.8500],[65.6410,-16.1190]]
+},
+{
+  num: 5, date: "Wed · July 9", color: "#4ecdc4",
+  title: "Dettifoss → Mývatn lava & geothermal → Akureyri",
+  drive: "2.5 h", hike: "2–3 h",
+  plan: "Dettifoss + Selfoss 09:00 (beat the buses) · Hverir mud pots ~11:30 · Grjótagjá + Hverfjall rim early afternoon · Dimmuborgir if energy · Goðafoss · Akureyri pool to finish",
+  desc: "Europe's most powerful waterfall first thing, then a full Mývatn day: lava caves, craters and the boiling mud flats of Námafjall, with Goðafoss on the way into Akureyri.",
+  camp: { name: "Hamrar Campsite", price: "Akureyri", coords: [65.6531, -18.1065],
+          url: "https://hamrar.is",
+          desc: "Big wooded site in Kjarnaskógur forest just south of Akureyri — hot showers, kitchen, forest trails." },
+  stops: [
+    { name: "Dettifoss", ico: "💧", coords: [65.8145, -16.3849], dur: "1 h", desc: "100 m wide, 45 m drop — the most powerful waterfall in Europe. West side (paved 862) viewpoint." },
+    { name: "Selfoss waterfall", ico: "🥾", coords: [65.7990, -16.3920], type: "hike", dur: "40 min", opt: true, desc: "Wide horseshoe falls 1 km upstream from Dettifoss on the same trail — most people skip it, don't." },
+    { name: "Hverir / Námafjall", ico: "🌋", coords: [65.6406, -16.8100], dur: "45 min", desc: "Mars-orange geothermal field: boiling mud pots, roaring steam vents, sulphur everywhere." },
+    { name: "Grjótagjá Lava Cave", ico: "🕳️", coords: [65.6262, -16.8826], desc: "Lava fissure cave with a steaming blue pool (the Game of Thrones cave — no bathing)." },
+    { name: "Hverfjall crater rim", ico: "🥾", coords: [65.6036, -16.8730], type: "hike", dur: "1 h", desc: "Climb the kilometre-wide tephra crater (20 min up) and walk the full rim — huge views over all of Mývatn. Trailhead 5 min from Grjótagjá." },
+    { name: "Dimmuborgir", ico: "🪨", coords: [65.5912, -16.9110], dur: "1 h", opt: true, desc: "'Dark fortress' lava labyrinth — easy loop trails through collapsed lava formations." },
+    { name: "Goðafoss", ico: "💧", coords: [65.6827, -17.5503], desc: "'Waterfall of the Gods' — horseshoe falls right beside Route 1." },
+    { name: "Akureyri", ico: "🏘️", coords: [65.6885, -18.1262], type: "town", desc: "Capital of the north — swimming pool, restaurants, resupply for the highlands." },
+  ],
+  route: [[65.6410,-16.1190],[65.6380,-16.3500],[65.6280,-16.5150],[65.7200,-16.4600],[65.8145,-16.3849],[65.7200,-16.4600],[65.6280,-16.5150],[65.6406,-16.8100],[65.6262,-16.8826],[65.5912,-16.9110],[65.6100,-16.9600],[65.6430,-16.9130],[65.6600,-17.2500],[65.6827,-17.5503],[65.6900,-17.8500],[65.6885,-18.1262],[65.6531,-18.1065]]
+},
+{
+  num: 6, date: "Thu · July 10", color: "#5b9cf5",
+  title: "F35 Kjölur — between the glaciers → Hveravellir",
+  drive: "3 h", hike: "0.5–4 h",
+  plan: "Slow Akureyri morning (pool + brunch) · onto Kjölur after lunch · camp by ~17:00 · geothermal boardwalk, then Þjófadalir if legs allow · long evening soak",
+  desc: "Leave the Ring Road behind: south on the Kjölur highland route (35/F35) past Blöndulón, threading the corridor between Langjökull and Hofsjökull ice caps to a geothermal oasis.",
+  camp: { name: "Hveravellir Geothermal Oasis", price: "hot pool!", coords: [64.8660, -19.5566],
+          url: "https://hveravellir.is",
+          desc: "Camp among fumaroles and turquoise springs — natural hot bathing pool under the midnight sun. Book camping & huts at hveravellir.is." },
+  stops: [
+    { name: "Öxnadalur valley", ico: "⛰️", coords: [65.5200, -18.6500], desc: "Dramatic spiky-ridge valley on Route 1 west of Akureyri." },
+    { name: "Blöndulón reservoir", ico: "🏞️", coords: [65.0700, -19.7800], desc: "Highland reservoir marking the start of the real Kjölur emptiness." },
+    { name: "Kjölur corridor", ico: "🧊", coords: [64.9300, -19.6200], desc: "Langjökull to the west, Hofsjökull to the east — glaciers on both horizons." },
+    { name: "Hveravellir geothermal loop", ico: "♨️", coords: [64.8660, -19.5566], dur: "30 min", desc: "Boardwalk loop past sinter terraces, fumaroles and Eyvindur the outlaw's shelter — then into the hot pool." },
+    { name: "Þjófadalir valley", ico: "🥾", coords: [64.8230, -19.6900], type: "hike", dur: "3–4 h", opt: true, desc: "Out-and-back from camp along the old Kjalvegur riding trail into a hidden green valley right under Langjökull. Empty, silent, and lit all evening by the midnight sun." },
+  ],
+  route: [[65.6531,-18.1065],[65.6885,-18.1262],[65.6200,-18.4000],[65.5200,-18.6500],[65.4700,-18.9500],[65.5300,-19.2000],[65.5546,-19.4438],[65.5500,-19.7500],[65.4200,-19.9000],[65.2000,-19.8500],[65.0700,-19.7800],[65.0000,-19.7200],[64.9300,-19.6200],[64.8660,-19.5566]]
+},
+{
+  num: 7, date: "Fri · July 11", color: "#a78bfa",
+  title: "Kerlingarfjöll hike → Golden Circle → Reykjavík",
+  drive: "4–5 h", hike: "2.5–5 h",
+  plan: "Drive over for an 09:00 trailhead start · Hveradalir loop 2.5–3 h (grand loop 4–5 h if feeling strong) · Gullfoss ~15:00 · Strokkur eruptions · Þingvellir if time · city camp by ~20:00",
+  desc: "Morning hike in the Hveradalir steaming valleys of Kerlingarfjöll, then continue south off the plateau to Gullfoss and Geysir, finishing at the campsite in Reykjavík.",
+  camp: { name: "Reykjavík Campsite (Laugardalur)", price: "city site", coords: [64.1437, -21.8723],
+          url: "https://reykjavikcampsite.is",
+          desc: "City campsite next to Laugardalslaug pool, 30 min walk / quick bus to downtown. Book online — it fills up in July." },
+  stops: [
+    { name: "Kerlingarfjöll — Hveradalir", ico: "🥾", coords: [64.6417, -19.2833], type: "hike", dur: "2.5–3 h", desc: "Rust-red rhyolite peaks laced with steam vents and snow patches — loop from Ásgarður (F347). Extend to the full Hveradalir grand loop (4–5 h) for the upper valleys if the weather's good." },
+    { name: "Gullfoss", ico: "💧", coords: [64.3271, -20.1199], desc: "Two-tier 'Golden Falls' thundering into a canyon — first paved road since Akureyri." },
+    { name: "Geysir & Strokkur", ico: "⛲", coords: [64.3104, -20.3024], desc: "Strokkur erupts 20–30 m every few minutes." },
+    { name: "Þingvellir National Park", ico: "🏞️", coords: [64.2559, -21.1295], opt: true, desc: "Rift valley between the tectonic plates + the old Viking parliament — on the way if time allows." },
+  ],
+  route: [[64.8660,-19.5566],[64.7800,-19.5000],[64.7100,-19.4200],[64.6800,-19.3500],[64.6417,-19.2833],[64.6800,-19.3500],[64.6200,-19.5500],[64.5000,-19.7500],[64.4300,-19.9300],[64.3271,-20.1199],[64.3104,-20.3024],[64.2600,-20.5500],[64.2150,-20.7300],[64.2559,-21.1295],[64.1800,-21.4500],[64.1500,-21.7000],[64.1437,-21.8723]]
+},
+{
+  num: 8, date: "Sat · July 12", color: "#f472b6",
+  title: "Reykjavík morning → fly out 4 pm",
+  drive: "1 h to KEF",
+  plan: "Pack up · downtown by 09:30 (Hallgrímskirkja, harbour, Laugavegur) · leave the city 12:30 · car return 13:15 · at the gate for 16:00 wheels-up",
+  desc: "Coffee and a wander downtown — Hallgrímskirkja, the old harbour, Laugavegur shopping — then return the car and fly out at 16:00. Leave Reykjavík by ~12:30 to be safe.",
+  camp: null,
+  stops: [
+    { name: "Hallgrímskirkja", ico: "⛪", coords: [64.1417, -21.9266], desc: "Rocket-ship church — take the lift up the tower for the city panorama." },
+    { name: "Sun Voyager & Harpa", ico: "🛶", coords: [64.1476, -21.9222], desc: "Steel ship sculpture on the waterfront, glass concert hall next door." },
+    { name: "Keflavík Airport (KEF)", ico: "🛫", coords: [63.9850, -22.6056], type: "air", desc: "Drop the car, fly 16:00. Be at the airport by 13:30." },
+  ],
+  route: [[64.1437,-21.8723],[64.1476,-21.9222],[64.1417,-21.9266],[64.1100,-21.9800],[64.0600,-22.2500],[64.0000,-22.4500],[63.9850,-22.6056]]
+},
+];
+
+/* ================= MAP ================= */
+const map = L.map('map', { zoomControl: true, zoomSnap: 0.25 }).setView([64.9, -18.8], 7);
+
+const topo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+  attribution: 'Tiles © Esri — Esri, USGS, NOAA', maxZoom: 16
+}).addTo(map);
+const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+  attribution: 'Imagery © Esri', maxZoom: 17
+});
+L.control.layers({ 'Terrain': topo, 'Satellite': sat }, null, { position: 'topright' }).addTo(map);
+
+const allBounds = L.latLngBounds([]);
+const dayLayers = [];
+let activeDay = -1;
+
+function popupHtml(day, name, desc, isCamp, url, urlLabel) {
+  return `<div style="--ppc:${day.color}">
+    <span class="pp-day">Day ${day.num} · ${day.date.split('·')[1].trim()}</span>
+    <div class="pp-name">${isCamp ? '⛺ ' : ''}${name}</div>
+    <div class="pp-desc">${desc}</div>
+    ${url ? `<a class="pp-book" href="${url}" target="_blank" rel="noopener">${urlLabel || 'Book ↗'}</a>` : ''}
+  </div>`;
+}
+
+DAYS.forEach((day, i) => {
+  const casing = L.polyline(day.route, { color: '#0b101c', weight: 8, opacity: 0.6 }).addTo(map);
+  const line = L.polyline(day.route, { color: day.color, weight: 4.5, opacity: 0.95 }).addTo(map);
+  line.on('click', () => activateDay(i, true));
+  line.bindTooltip(`Day ${day.num}: ${day.title}`, { sticky: true });
+
+  const markers = [];
+  day.stops.forEach(s => {
+    const m = L.marker(s.coords, {
+      icon: L.divIcon({
+        className: '',
+        html: `<div class="sight-dot" style="--pin:${day.color}">${s.ico}</div>`,
+        iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -10]
+      })
+    }).addTo(map).bindPopup(popupHtml(day, s.name + (s.dur ? ` <span class="dur">${s.dur}</span>` : ''), s.desc, false));
+    markers.push(m);
+    allBounds.extend(s.coords);
+  });
+
+  let campMarker = null;
+  if (day.camp) {
+    campMarker = L.marker(day.camp.coords, {
+      icon: L.divIcon({
+        className: '',
+        html: `<div class="camp-pin" style="--pin:${day.color}">⛺</div>`,
+        iconSize: [34, 34], iconAnchor: [17, 30], popupAnchor: [0, -26]
+      }),
+      zIndexOffset: 1000
+    }).addTo(map).bindPopup(popupHtml(day, day.camp.name, day.camp.desc, true, day.camp.url, day.camp.urlLabel));
+    allBounds.extend(day.camp.coords);
+  }
+
+  day.route.forEach(c => allBounds.extend(c));
+  dayLayers.push({ casing, line, markers, campMarker });
+});
+
+map.fitBounds(allBounds, { padding: [40, 40] });
+
+/* ================= SIDEBAR ================= */
+const daysEl = document.getElementById('days');
+DAYS.forEach((day, i) => {
+  const card = document.createElement('div');
+  card.className = 'day-card';
+  card.style.setProperty('--day-color', day.color);
+  card.dataset.idx = i;
+
+  const stopsHtml = day.stops.map((s, si) => `
+    <div class="stop" data-day="${i}" data-stop="${si}">
+      <div class="ico">${s.ico}</div>
+      <div>
+        <span class="s-name">${s.name}</span>${s.dur ? `<span class="dur">${s.dur}</span>` : ''}${s.opt ? '<span class="opt">OPTIONAL</span>' : ''}
+        <div class="s-desc">${s.desc}</div>
+      </div>
+    </div>`).join('');
+
+  const campHtml = day.camp ? `
+    <div class="camp-line" data-camp="${i}">
+      <span>⛺</span>
+      <span><b>${day.camp.name}</b></span>
+      <span class="price">${day.camp.price}</span>
+      ${day.camp.url ? `<a class="book" href="${day.camp.url}" target="_blank" rel="noopener">${day.camp.urlLabel || 'Book ↗'}</a>` : ''}
+    </div>` : `
+    <div class="camp-line" style="border-style:solid;border-color:var(--line)">
+      <span>✈️</span><span><b>Fly home — 16:00 from KEF</b></span>
+    </div>`;
+
+  card.innerHTML = `
+    <div class="day-head">
+      <div class="day-num">${day.num}</div>
+      <div class="day-meta">
+        <div class="day-date">${day.date}</div>
+        <div class="day-title">${day.title}</div>
+      </div>
+      <div class="day-badges">
+        <div class="day-drive">🚗 ${day.drive}</div>
+        ${day.hike ? `<div class="day-drive hikeb">🥾 ${day.hike}</div>` : ''}
+      </div>
+    </div>
+    <div class="day-body">
+      <div class="day-desc">${day.desc}</div>
+      ${day.plan ? `<div class="time-plan">⏱ ${day.plan}</div>` : ''}
+      ${campHtml}
+      ${stopsHtml}
+    </div>`;
+
+  card.querySelector('.day-head').addEventListener('click', () => activateDay(i, true));
+  daysEl.appendChild(card);
+});
+
+daysEl.addEventListener('click', e => {
+  if (e.target.closest('a')) return; // let booking links open normally
+  const stopEl = e.target.closest('.stop');
+  if (stopEl) {
+    const d = +stopEl.dataset.day, s = +stopEl.dataset.stop;
+    map.flyTo(DAYS[d].stops[s].coords, 12, { duration: 0.9 });
+    dayLayers[d].markers[s].openPopup();
+    return;
+  }
+  const campEl = e.target.closest('.camp-line[data-camp]');
+  if (campEl) {
+    const d = +campEl.dataset.camp;
+    map.flyTo(DAYS[d].camp.coords, 12, { duration: 0.9 });
+    dayLayers[d].campMarker.openPopup();
+  }
+});
+
+function activateDay(i, zoom) {
+  activeDay = i;
+  document.querySelectorAll('.day-card').forEach((c, ci) => c.classList.toggle('active', ci === i));
+  dayLayers.forEach((dl, di) => {
+    const on = di === i;
+    dl.line.setStyle({ opacity: on ? 1 : 0.25, weight: on ? 5.5 : 3.5 });
+    dl.casing.setStyle({ opacity: on ? 0.7 : 0.1 });
+    if (on) { dl.line.bringToFront(); }
+    dl.markers.forEach(m => m.setOpacity(on ? 1 : 0.35));
+    if (dl.campMarker) dl.campMarker.setOpacity(on ? 1 : 0.4);
+  });
+  if (zoom) {
+    const b = L.latLngBounds(DAYS[i].route);
+    DAYS[i].stops.forEach(s => b.extend(s.coords));
+    map.flyToBounds(b, { padding: [60, 60], duration: 0.9 });
+  }
+  const card = document.querySelector(`.day-card[data-idx="${i}"]`);
+  if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function showOverview() {
+  activeDay = -1;
+  document.querySelectorAll('.day-card').forEach(c => c.classList.remove('active'));
+  dayLayers.forEach(dl => {
+    dl.line.setStyle({ opacity: 0.95, weight: 4.5 });
+    dl.casing.setStyle({ opacity: 0.6 });
+    dl.markers.forEach(m => m.setOpacity(1));
+    if (dl.campMarker) dl.campMarker.setOpacity(1);
+  });
+  map.flyToBounds(allBounds, { padding: [40, 40], duration: 0.9 });
+}
+
+/* legend */
+document.getElementById('legend').innerHTML =
+  '<b style="font-size:11px;letter-spacing:0.6px;color:#94a3bd">ROUTE BY DAY</b>' +
+  DAYS.map(d => `<div><span class="sw" style="background:${d.color}"></span>Day ${d.num} · ${d.title.split('→')[0].trim()}</div>`).join('') +
+  '<div style="margin-top:6px"><span style="font-size:14px">⛺</span> campsite &nbsp; <span style="font-size:13px">⚪</span> stop</div>';
+</script>
+</body>
+</html>
