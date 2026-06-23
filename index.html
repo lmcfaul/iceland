@@ -84,6 +84,38 @@
   }
   .overview-btn:hover { background: rgba(255,255,255,0.12); }
 
+  /* ---------- Plan toggle ---------- */
+  .plan-toggle {
+    display: flex;
+    gap: 6px;
+    margin-top: 14px;
+    background: rgba(0,0,0,0.25);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 4px;
+  }
+  .plan-btn {
+    flex: 1;
+    padding: 8px 6px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+    line-height: 1.25;
+  }
+  .plan-btn small { display: block; font-size: 9.5px; font-weight: 600; letter-spacing: 0.3px; opacity: 0.85; margin-top: 2px; }
+  .plan-btn:hover { color: var(--text); }
+  .plan-btn.active {
+    background: rgba(255,255,255,0.08);
+    border-color: var(--plan-color, #5b9cf5);
+    color: var(--text);
+    box-shadow: 0 0 0 1px var(--plan-color, #5b9cf5);
+  }
+
   /* ---------- Day cards ---------- */
   #days { padding: 14px 14px 30px; }
   .day-card {
@@ -310,12 +342,16 @@
 <div id="sidebar">
   <header>
     <h1>🇮🇸 Iceland Road Trip</h1>
-    <div class="sub">July 5 – 12, 2026 · Highlands + Ring Road loop, camping</div>
+    <div class="sub" id="planSub">July 5 – 12, 2026 · Highlands + Ring Road loop, camping</div>
+    <div class="plan-toggle" id="planToggle">
+      <button class="plan-btn active" data-plan="A">Plan A<small>Landmannalaugar</small></button>
+      <button class="plan-btn" data-plan="B">Plan B<small>Þakgil · Kerlingarfjöll</small></button>
+    </div>
     <div class="stats">
-      <div class="stat"><b>8</b><span>days</span></div>
-      <div class="stat"><b>~28 h</b><span>driving</span></div>
-      <div class="stat"><b>7</b><span>camp nights</span></div>
-      <div class="stat"><b>10–20 h</b><span>hiking</span></div>
+      <div class="stat"><b id="stDays">8</b><span>days</span></div>
+      <div class="stat"><b id="stDrive">~28 h</b><span>driving</span></div>
+      <div class="stat"><b id="stCamp">7</b><span>camp nights</span></div>
+      <div class="stat"><b id="stHike">10–20 h</b><span>hiking</span></div>
     </div>
     <button class="overview-btn" onclick="showOverview()">🗺️ Show full route</button>
   </header>
@@ -333,7 +369,7 @@
 <script>
 /* ================= DATA ================= */
 /* type: camp | sight | hike | town | air   opt: optional stop */
-const DAYS = [
+const PLAN_A = [
 {
   num: 1, date: "Sat · July 5", color: "#f95d6a",
   title: "Arrive → Reykjadalur hot river → F225 → Landmannalaugar",
@@ -487,6 +523,168 @@ const DAYS = [
 },
 ];
 
+/* ================= PLAN B — Þakgil & Kerlingarfjöll (no Landmannalaugar) ================= */
+const PLAN_B = [
+{
+  num: 1, date: "Sat · July 5", color: "#f95d6a",
+  title: "Arrive → Reykjadalur hot river → South coast → Þakgil (Route 214)",
+  drive: "4 h", hike: "≈3 h",
+  plan: "Land + car + groceries by ~11:00 · Reykjadalur 12:00–15:00 (incl. soak) · Seljalandsfoss + Skógafoss on the drive east · turn up gravel Route 214 by ~18:30 · cave-side camp in the canyon",
+  desc: "Land at KEF, pick up the 4×4, grocery run (Bónus/Krónan in Reykjavík or Selfoss). Hike Reykjadalur and soak in the hot river, then run east along the south coast knocking off the two big waterfalls before turning up the 14 km gravel Route 214 into the hidden green canyon of Þakgil. No highland fords today — a one-direction drive instead of doubling into Landmannalaugar.",
+  camp: { name: "Þakgil Campsite (Route 214)", price: "~$20 pp/night", coords: [63.5083, -18.8717],
+          url: "https://www.thakgil.is", urlLabel: "thakgil.is ↗",
+          desc: "Tucked in a grass-floored gorge ringed by black palagonite spires with Mýrdalsjökull behind — reached by 14 km of gravel Route 214 off Route 1 east of Vík. Famous cave dining hall with a fire, plus trails straight from the tents. Pay on arrival; details at thakgil.is." },
+  stops: [
+    { name: "Keflavík Airport (KEF)", ico: "🛬", coords: [63.9850, -22.6056], type: "air", desc: "Arrival — pick up 4×4 rental." },
+    { name: "Grocery stop", ico: "🛒", coords: [64.1400, -21.9100], desc: "Stock up in Reykjavík (Bónus/Krónan) or Selfoss — last big supermarkets before the south coast." },
+    { name: "Reykjadalur Hot River", ico: "♨️", coords: [64.0233, -21.2117], type: "hike", dur: "3 h", desc: "~3 km hike up the steaming valley to a bathable hot river. Bring towel + swimsuit." },
+    { name: "Seljalandsfoss", ico: "💧", coords: [63.6156, -19.9886], dur: "40 min", opt: true, desc: "The waterfall you can walk behind — quick stop on the drive east. Gljúfrabúi hides in a canyon 600 m north." },
+    { name: "Skógafoss", ico: "💧", coords: [63.5321, -19.5114], dur: "30 min", opt: true, desc: "60 m curtain of water — climb the stairs for the view from the top before pushing on to camp." },
+    { name: "Route 214 (Þakgil road)", ico: "🚙", coords: [63.4350, -18.8830], desc: "Turn off Route 1 near Höfðabrekka just east of Vík — 14 km of gravel climbing through black hills to the canyon. 4×4 comfortable; no river fords." },
+    { name: "Þakgil canyon", ico: "🏕️", coords: [63.5083, -18.8717], desc: "Sheltered green gorge under glacier-capped peaks. Evening stroll up the riverbed before the cave fire." },
+  ],
+  route: [[63.9850,-22.6056],[64.0200,-22.3000],[64.0900,-21.9900],[64.1400,-21.9100],[64.0600,-21.5500],[64.0233,-21.2117],[63.9990,-21.1800],[63.9331,-20.9971],[63.8457,-20.3957],[63.7530,-20.2238],[63.6156,-19.9886],[63.5500,-19.7000],[63.5321,-19.5114],[63.4700,-19.2000],[63.4350,-18.8830],[63.4700,-18.8700],[63.5083,-18.8717]]
+},
+{
+  num: 2, date: "Sun · July 6", color: "#ff9e44",
+  title: "Þakgil canyon hikes → Dyrhólaey → Vík",
+  drive: "1.5 h", hike: "2–4 h",
+  plan: "Slow morning · Remundargil canyon loop + viewpoint over Mýrdalsjökull 09:30–13:00 · down the 214 · Dyrhólaey puffins + Reynisfjara mid-afternoon · easy night in Vík",
+  desc: "A relaxed day built around Þakgil's own trails: scramble the side canyons and climb to the ridge for a glacier panorama, then drop back to Route 1 for puffins at Dyrhólaey and the black-sand drama of Reynisfjara before an easy night in Vík.",
+  camp: { name: "Vík Campsite (Tjaldsvæðið Vík)", price: "in town", coords: [63.4214, -19.0083],
+          url: "http://www.vikcamping.is",
+          desc: "Grassy site under the Reynisfjall cliffs, walking distance to town, showers & kitchen shelter." },
+  stops: [
+    { name: "Remundargil canyon (Þakgil)", ico: "🥾", coords: [63.5150, -18.8600], type: "hike", dur: "1.5–2 h", desc: "Marked loop straight from camp threading a mossy slot canyon with little waterfalls and natural rock arches — Þakgil's signature walk." },
+    { name: "Þakgil ridge viewpoint", ico: "⛰️", coords: [63.5230, -18.8900], type: "hike", dur: "1.5 h", opt: true, desc: "Climb the saddle behind the campsite for a panorama over the black peaks to the white dome of Mýrdalsjökull and Katla beneath it." },
+    { name: "Dyrhólaey Viewpoint", ico: "🐦", coords: [63.4027, -19.1306], desc: "Puffin viewing on the cliffs + the famous rock arch. Best birds in the evening." },
+    { name: "Reynisfjara Black Sand Beach", ico: "🌊", coords: [63.4063, -19.0445], desc: "Basalt columns & sea stacks. Mind the sneaker waves — seriously." },
+    { name: "Kvernufoss", ico: "💧", coords: [63.5260, -19.4730], type: "hike", dur: "45 min", opt: true, desc: "Hidden gorge waterfall you can walk behind, by the Skógar museum — a 25-min detour west if you want one more before Vík." },
+    { name: "Vík í Mýrdal", ico: "🏘️", coords: [63.4187, -19.0060], type: "town", desc: "Southernmost village — fuel, food, the famous red-roofed church." },
+  ],
+  route: [[63.5083,-18.8717],[63.4700,-18.8700],[63.4350,-18.8830],[63.4150,-19.0500],[63.4027,-19.1306],[63.4063,-19.0445],[63.4187,-19.0060],[63.4214,-19.0083]]
+},
+{
+  num: 3, date: "Mon · July 7", color: "#f4c560",
+  title: "Vík → Skaftafell hikes → Glacier Lagoon → Haukafell",
+  drive: "3.5 h", hike: "2–5 h",
+  plan: "Fjaðrárgljúfur rim walk mid-morning · Skaftafell ~12:30 — Svartifoss hike + lunch · Múlagljúfur if keen · lagoon + Diamond Beach late afternoon · on to Haukafell, optional evening glacier walk",
+  desc: "Cross the Mýrdalssandur and Eldhraun lava field, hike at Skaftafell on the way through, watch icebergs drift to sea at Jökulsárlón, then keep rolling east — no backtracking — to camp under the Fláajökull glacier tongue.",
+  camp: { name: "Haukafell Campsite", price: "by Fláajökull", coords: [64.3458, -15.5039],
+          url: "https://haukafell.is",
+          desc: "Remote forestry-society site in a birch wood under the Fláajökull glacier tongue, 40 min east of Jökulsárlón — fire pits, glacier views, and a walking trail to the ice straight from the site." },
+  stops: [
+    { name: "Fjaðrárgljúfur Canyon", ico: "🏞️", coords: [63.7714, -18.1716], dur: "1 h", opt: true, desc: "2-km serpentine moss canyon — easy rim path, short detour off Route 1." },
+    { name: "Múlagljúfur Canyon", ico: "🥾", coords: [64.0160, -16.4060], type: "hike", dur: "2–2.5 h", opt: true, desc: "Iceland's best-kept-secret hike — waterfalls pouring into a mossy gorge with Öræfajökull looming above. Unmarked gravel turnoff just west of Fjallsárlón; you'll likely have it to yourself." },
+    { name: "Jökulsárlón Glacier Lagoon", ico: "🧊", coords: [64.0784, -16.2306], desc: "Icebergs calving off Breiðamerkurjökull, seals cruising between them." },
+    { name: "Diamond Beach", ico: "💎", coords: [64.0745, -16.2280], desc: "Ice chunks glittering on black sand, just across the bridge from the lagoon." },
+    { name: "Glacier view — Svínafellsjökull", ico: "🏔️", coords: [63.9930, -16.8740], opt: true, desc: "Drive-up glacier tongue viewpoint near Skaftafell." },
+    { name: "Svartifoss (Skaftafell hike)", ico: "💧", coords: [64.0275, -16.9750], type: "hike", dur: "1.5 h", desc: "Waterfall over black basalt organ pipes — round trip from the visitor centre. Extend via Sjónarsker viewpoint (+30 min) for the glacier panorama." },
+    { name: "Skaftafellsjökull trail", ico: "🥾", coords: [64.0190, -16.9290], type: "hike", dur: "1.5 h", opt: true, desc: "Flat out-and-back from the visitor centre to the glacier snout and its meltwater lagoon — easy alternative (or addition) to Svartifoss." },
+    { name: "Fláajökull glacier walk", ico: "🥾", coords: [64.3650, -15.5450], type: "hike", dur: "1.5–2 h", opt: true, desc: "Trail straight from the Haukafell campsite to the crevassed snout of Fláajökull and its lagoon — a private glacier to end the day, lit until midnight in July." },
+  ],
+  route: [[63.4214,-19.0083],[63.4600,-18.7000],[63.5400,-18.4500],[63.7000,-18.2000],[63.7870,-18.0464],[63.8200,-17.8000],[63.8600,-17.5500],[63.9300,-17.2500],[64.0162,-16.9665],[63.9930,-16.8740],[63.9550,-16.7600],[63.9200,-16.6200],[63.9600,-16.4500],[64.0150,-16.3740],[64.0745,-16.2280],[64.0784,-16.2306],[64.1100,-16.0300],[64.1800,-15.8500],[64.2300,-15.7000],[64.2700,-15.5800],[64.2900,-15.4700],[64.3458,-15.5039]]
+},
+{
+  num: 4, date: "Tue · July 8", color: "#7bd389",
+  title: "East Fjords → Grímsstaðir (near Dettifoss)",
+  drive: "4–4.5 h", hike: "~1 h",
+  plan: "Off by 09:30 (or morning Fláajökull walk first) · Höfn fuel + early langoustine lunch · Vestrahorn ~12:30 · fjord villages through the afternoon · Fardagafoss leg-stretcher · camp by ~19:00",
+  desc: "Still the longest drive, but Haukafell gives you a head start: around the corner to Höfn, then the winding East Fjords road through fishing villages, over the highland desert to Grímsstaðir.",
+  camp: { name: "Grímsstaðir tjaldstæði", price: "farm site", coords: [65.6410, -16.1190],
+          url: "https://www.google.com/maps/search/Gr%C3%ADmssta%C3%B0ir+%C3%A1+Fj%C3%B6llum+camping", urlLabel: "Map ↗",
+          desc: "Quiet farm campsite at Grímsstaðir á Fjöllum — pay on arrival, no online booking. Perfectly placed for an early Dettifoss start. Bookable backup 15 min away with restaurant & turf houses: <a href='https://www.fjalladyrd.is' target='_blank' rel='noopener'>Fjalladýrð at Möðrudalur</a>." },
+  stops: [
+    { name: "Höfn", ico: "🦞", coords: [64.2539, -15.2082], type: "town", desc: "Langoustine capital of Iceland — lunch stop, fuel up." },
+    { name: "Vestrahorn / Stokksnes", ico: "🏔️", coords: [64.2460, -14.9760], opt: true, desc: "Batman-spire mountain over a black dune beach. Small entry fee at the Viking Café." },
+    { name: "Hvalnes Lighthouse", ico: "🗼", coords: [64.4030, -14.5420], opt: true, desc: "Orange lighthouse on a black pebble spit below Eystrahorn." },
+    { name: "Djúpivogur", ico: "🏘️", coords: [64.6561, -14.2829], type: "town", desc: "Sleepy fjord village — the Eggin í Gleðivík egg sculptures." },
+    { name: "Petra's Stone Collection", ico: "💎", coords: [64.8330, -13.8700], opt: true, desc: "Famous mineral collection in Stöðvarfjörður." },
+    { name: "Egilsstaðir", ico: "⛽", coords: [65.2669, -14.3948], type: "town", desc: "East-Iceland hub — last big fuel/grocery stop before the highlands." },
+    { name: "Fardagafoss", ico: "🥾", coords: [65.2710, -14.3490], type: "hike", dur: "1 h", opt: true, desc: "Short, steep walk to a waterfall with a cave behind it, looking out over Egilsstaðir — the perfect leg-stretcher after a day in the car." },
+  ],
+  route: [[64.3458,-15.5039],[64.2900,-15.4700],[64.2600,-15.3800],[64.2539,-15.2082],[64.2460,-14.9760],[64.3300,-14.8500],[64.4030,-14.5420],[64.5300,-14.5000],[64.6561,-14.2829],[64.7300,-14.3500],[64.7900,-14.4300],[64.7700,-14.2000],[64.7900,-14.0100],[64.8330,-13.8700],[64.9290,-14.0110],[65.0390,-14.2130],[65.1300,-14.2800],[65.2669,-14.3948],[65.3600,-14.8500],[65.5000,-15.4500],[65.6000,-15.8500],[65.6410,-16.1190]]
+},
+{
+  num: 5, date: "Wed · July 9", color: "#4ecdc4",
+  title: "Hrossaborg → Dettifoss → Krafla & Mývatn → Akureyri",
+  drive: "3 h", hike: "2.5–4 h",
+  plan: "Hrossaborg crater on the way out 08:45 · Dettifoss + Selfoss 09:45 (beat the buses) · Hverir mud pots ~11:30 · Leirhnjúkar lava walk 12:00 · Grjótagjá + Hverfjall early afternoon · Goðafoss · Akureyri pool to finish",
+  desc: "Two new small hikes bookend the big sights: drive into the Hrossaborg tuff-ring crater first, then Europe's most powerful waterfall, the boiling mud of Námafjall, and the steaming 1984 lava field of Leirhnjúkar at Krafla — with Goðafoss on the way into Akureyri.",
+  camp: { name: "Hamrar Campsite", price: "Akureyri", coords: [65.6531, -18.1065],
+          url: "https://hamrar.is",
+          desc: "Big wooded site in Kjarnaskógur forest just south of Akureyri — hot showers, kitchen, forest trails." },
+  stops: [
+    { name: "Hrossaborg crater", ico: "🌋", coords: [65.6090, -16.2160], type: "hike", dur: "30 min", desc: "A 10,000-year-old tuff-ring crater right beside Route 1 — drive in through the breach and walk up the rim. Eerie black amphitheatre (a filming location for Oblivion), and you'll have it to yourself at this hour." },
+    { name: "Dettifoss", ico: "💧", coords: [65.8145, -16.3849], dur: "1 h", desc: "100 m wide, 45 m drop — the most powerful waterfall in Europe. West side (paved 862) viewpoint." },
+    { name: "Selfoss waterfall", ico: "🥾", coords: [65.7990, -16.3920], type: "hike", dur: "40 min", opt: true, desc: "Wide horseshoe falls 1 km upstream from Dettifoss on the same trail — most people skip it, don't." },
+    { name: "Hverir / Námafjall", ico: "🌋", coords: [65.6406, -16.8100], dur: "45 min", desc: "Mars-orange geothermal field: boiling mud pots, roaring steam vents, sulphur everywhere." },
+    { name: "Leirhnjúkar lava walk", ico: "🥾", coords: [65.7160, -16.7870], type: "hike", dur: "1.5–2 h", desc: "Boardwalk-and-gravel loop from the Krafla road across the still-steaming black lava of the 1984 eruption, past a turquoise sulphur pool and smoking ground. The best short hike in the Mývatn area — 10 min north of Hverir." },
+    { name: "Grjótagjá Lava Cave", ico: "🕳️", coords: [65.6262, -16.8826], desc: "Lava fissure cave with a steaming blue pool (the Game of Thrones cave — no bathing)." },
+    { name: "Hverfjall crater rim", ico: "🥾", coords: [65.6036, -16.8730], type: "hike", dur: "1 h", opt: true, desc: "Climb the kilometre-wide tephra crater (20 min up) and walk the full rim — huge views over all of Mývatn." },
+    { name: "Goðafoss", ico: "💧", coords: [65.6827, -17.5503], desc: "'Waterfall of the Gods' — horseshoe falls right beside Route 1." },
+    { name: "Akureyri", ico: "🏘️", coords: [65.6885, -18.1262], type: "town", desc: "Capital of the north — swimming pool, restaurants, resupply for the highlands." },
+  ],
+  route: [[65.6410,-16.1190],[65.6090,-16.2160],[65.6380,-16.3500],[65.6280,-16.5150],[65.7200,-16.4600],[65.8145,-16.3849],[65.7200,-16.4600],[65.6280,-16.5150],[65.6406,-16.8100],[65.7160,-16.7870],[65.6406,-16.8100],[65.6262,-16.8826],[65.6036,-16.8730],[65.5912,-16.9110],[65.6100,-16.9600],[65.6430,-16.9130],[65.6600,-17.2500],[65.6827,-17.5503],[65.6900,-17.8500],[65.6885,-18.1262],[65.6531,-18.1065]]
+},
+{
+  num: 6, date: "Thu · July 10", color: "#5b9cf5",
+  title: "F35 Kjölur — between the glaciers → Hveravellir",
+  drive: "3 h", hike: "0.5–4 h",
+  plan: "Slow Akureyri morning (pool + brunch) · onto Kjölur after lunch · camp by ~17:00 · geothermal boardwalk, then Þjófadalir if legs allow · long evening soak",
+  desc: "Leave the Ring Road behind: south on the Kjölur highland route (35/F35) past Blöndulón, threading the corridor between Langjökull and Hofsjökull ice caps to a geothermal oasis.",
+  camp: { name: "Hveravellir Geothermal Oasis", price: "hot pool!", coords: [64.8660, -19.5566],
+          url: "https://hveravellir.is",
+          desc: "Camp among fumaroles and turquoise springs — natural hot bathing pool under the midnight sun. Book camping & huts at hveravellir.is." },
+  stops: [
+    { name: "Öxnadalur valley", ico: "⛰️", coords: [65.5200, -18.6500], desc: "Dramatic spiky-ridge valley on Route 1 west of Akureyri." },
+    { name: "Blöndulón reservoir", ico: "🏞️", coords: [65.0700, -19.7800], desc: "Highland reservoir marking the start of the real Kjölur emptiness." },
+    { name: "Kjölur corridor", ico: "🧊", coords: [64.9300, -19.6200], desc: "Langjökull to the west, Hofsjökull to the east — glaciers on both horizons." },
+    { name: "Hveravellir geothermal loop", ico: "♨️", coords: [64.8660, -19.5566], dur: "30 min", desc: "Boardwalk loop past sinter terraces, fumaroles and Eyvindur the outlaw's shelter — then into the hot pool." },
+    { name: "Þjófadalir valley", ico: "🥾", coords: [64.8230, -19.6900], type: "hike", dur: "3–4 h", opt: true, desc: "Out-and-back from camp along the old Kjalvegur riding trail into a hidden green valley right under Langjökull. Empty, silent, and lit all evening by the midnight sun." },
+  ],
+  route: [[65.6531,-18.1065],[65.6885,-18.1262],[65.6200,-18.4000],[65.5200,-18.6500],[65.4700,-18.9500],[65.5300,-19.2000],[65.5546,-19.4438],[65.5500,-19.7500],[65.4200,-19.9000],[65.2000,-19.8500],[65.0700,-19.7800],[65.0000,-19.7200],[64.9300,-19.6200],[64.8660,-19.5566]]
+},
+{
+  num: 7, date: "Fri · July 11", color: "#a78bfa",
+  title: "Kerlingarfjöll hike → Golden Circle → Reykjavík",
+  drive: "4–5 h", hike: "2.5–5 h",
+  plan: "Drive over for an 09:00 trailhead start · Hveradalir loop 2.5–3 h (grand loop 4–5 h if feeling strong) · Gullfoss ~15:00 · Strokkur eruptions · Þingvellir if time · city camp by ~20:00",
+  desc: "Morning hike in the Hveradalir steaming valleys of Kerlingarfjöll, then continue south off the plateau to Gullfoss and Geysir, finishing at the campsite in Reykjavík.",
+  camp: { name: "Reykjavík Campsite (Laugardalur)", price: "city site", coords: [64.1437, -21.8723],
+          url: "https://reykjavikcampsite.is",
+          desc: "City campsite next to Laugardalslaug pool, 30 min walk / quick bus to downtown. Book online — it fills up in July." },
+  stops: [
+    { name: "Kerlingarfjöll — Hveradalir", ico: "🥾", coords: [64.6417, -19.2833], type: "hike", dur: "2.5–3 h", desc: "Rust-red rhyolite peaks laced with steam vents and snow patches — loop from Ásgarður (F347). Extend to the full Hveradalir grand loop (4–5 h) for the upper valleys if the weather's good." },
+    { name: "Gullfoss", ico: "💧", coords: [64.3271, -20.1199], desc: "Two-tier 'Golden Falls' thundering into a canyon — first paved road since Akureyri." },
+    { name: "Geysir & Strokkur", ico: "⛲", coords: [64.3104, -20.3024], desc: "Strokkur erupts 20–30 m every few minutes." },
+    { name: "Þingvellir National Park", ico: "🏞️", coords: [64.2559, -21.1295], opt: true, desc: "Rift valley between the tectonic plates + the old Viking parliament — on the way if time allows." },
+  ],
+  route: [[64.8660,-19.5566],[64.7800,-19.5000],[64.7100,-19.4200],[64.6800,-19.3500],[64.6417,-19.2833],[64.6800,-19.3500],[64.6200,-19.5500],[64.5000,-19.7500],[64.4300,-19.9300],[64.3271,-20.1199],[64.3104,-20.3024],[64.2600,-20.5500],[64.2150,-20.7300],[64.2559,-21.1295],[64.1800,-21.4500],[64.1500,-21.7000],[64.1437,-21.8723]]
+},
+{
+  num: 8, date: "Sat · July 12", color: "#f472b6",
+  title: "Reykjavík morning → fly out 4 pm",
+  drive: "1 h to KEF",
+  plan: "Pack up · downtown by 09:30 (Hallgrímskirkja, harbour, Laugavegur) · leave the city 12:30 · car return 13:15 · at the gate for 16:00 wheels-up",
+  desc: "Coffee and a wander downtown — Hallgrímskirkja, the old harbour, Laugavegur shopping — then return the car and fly out at 16:00. Leave Reykjavík by ~12:30 to be safe.",
+  camp: null,
+  stops: [
+    { name: "Hallgrímskirkja", ico: "⛪", coords: [64.1417, -21.9266], desc: "Rocket-ship church — take the lift up the tower for the city panorama." },
+    { name: "Sun Voyager & Harpa", ico: "🛶", coords: [64.1476, -21.9222], desc: "Steel ship sculpture on the waterfront, glass concert hall next door." },
+    { name: "Keflavík Airport (KEF)", ico: "🛫", coords: [63.9850, -22.6056], type: "air", desc: "Drop the car, fly 16:00. Be at the airport by 13:30." },
+  ],
+  route: [[64.1437,-21.8723],[64.1476,-21.9222],[64.1417,-21.9266],[64.1100,-21.9800],[64.0600,-22.2500],[64.0000,-22.4500],[63.9850,-22.6056]]
+},
+];
+
+const PLANS = {
+  A: { days: PLAN_A, sub: "July 5 – 12, 2026 · Highlands + Ring Road loop, camping",
+       stats: { days: "8", drive: "~28 h", camp: "7", hike: "10–20 h" } },
+  B: { days: PLAN_B, sub: "July 5 – 12, 2026 · Þakgil + Kerlingarfjöll, no Landmannalaugar",
+       stats: { days: "8", drive: "~27 h", camp: "7", hike: "12–22 h" } },
+};
+
 /* ================= MAP ================= */
 const map = L.map('map', { zoomControl: true, zoomSnap: 0.25 }).setView([64.9, -18.8], 7);
 
@@ -498,8 +696,9 @@ const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Wo
 });
 L.control.layers({ 'Terrain': topo, 'Satellite': sat }, null, { position: 'topright' }).addTo(map);
 
-const allBounds = L.latLngBounds([]);
-const dayLayers = [];
+let DAYS = PLAN_A.days || PLAN_A;
+let allBounds = L.latLngBounds([]);
+let dayLayers = [];
 let activeDay = -1;
 
 function popupHtml(day, name, desc, isCamp, url, urlLabel) {
@@ -511,7 +710,23 @@ function popupHtml(day, name, desc, isCamp, url, urlLabel) {
   </div>`;
 }
 
-DAYS.forEach((day, i) => {
+const daysEl = document.getElementById('days');
+
+function clearPlan() {
+  dayLayers.forEach(dl => {
+    map.removeLayer(dl.casing);
+    map.removeLayer(dl.line);
+    dl.markers.forEach(m => map.removeLayer(m));
+    if (dl.campMarker) map.removeLayer(dl.campMarker);
+  });
+  dayLayers = [];
+  daysEl.innerHTML = '';
+  allBounds = L.latLngBounds([]);
+  activeDay = -1;
+}
+
+function buildMap() {
+  DAYS.forEach((day, i) => {
   const casing = L.polyline(day.route, { color: '#0b101c', weight: 8, opacity: 0.6 }).addTo(map);
   const line = L.polyline(day.route, { color: day.color, weight: 4.5, opacity: 0.95 }).addTo(map);
   line.on('click', () => activateDay(i, true));
@@ -545,13 +760,12 @@ DAYS.forEach((day, i) => {
 
   day.route.forEach(c => allBounds.extend(c));
   dayLayers.push({ casing, line, markers, campMarker });
-});
-
-map.fitBounds(allBounds, { padding: [40, 40] });
+  });
+}
 
 /* ================= SIDEBAR ================= */
-const daysEl = document.getElementById('days');
-DAYS.forEach((day, i) => {
+function buildSidebar() {
+  DAYS.forEach((day, i) => {
   const card = document.createElement('div');
   card.className = 'day-card';
   card.style.setProperty('--day-color', day.color);
@@ -598,7 +812,8 @@ DAYS.forEach((day, i) => {
 
   card.querySelector('.day-head').addEventListener('click', () => activateDay(i, true));
   daysEl.appendChild(card);
-});
+  });
+}
 
 daysEl.addEventListener('click', e => {
   if (e.target.closest('a')) return; // let booking links open normally
@@ -650,10 +865,42 @@ function showOverview() {
 }
 
 /* legend */
-document.getElementById('legend').innerHTML =
-  '<b style="font-size:11px;letter-spacing:0.6px;color:#94a3bd">ROUTE BY DAY</b>' +
-  DAYS.map(d => `<div><span class="sw" style="background:${d.color}"></span>Day ${d.num} · ${d.title.split('→')[0].trim()}</div>`).join('') +
-  '<div style="margin-top:6px"><span style="font-size:14px">⛺</span> campsite &nbsp; <span style="font-size:13px">⚪</span> stop</div>';
+function buildLegend() {
+  document.getElementById('legend').innerHTML =
+    '<b style="font-size:11px;letter-spacing:0.6px;color:#94a3bd">ROUTE BY DAY</b>' +
+    DAYS.map(d => `<div><span class="sw" style="background:${d.color}"></span>Day ${d.num} · ${d.title.split('→')[0].trim()}</div>`).join('') +
+    '<div style="margin-top:6px"><span style="font-size:14px">⛺</span> campsite &nbsp; <span style="font-size:13px">⚪</span> stop</div>';
+}
+
+/* ================= PLAN SWITCHING ================= */
+function buildPlan(key) {
+  const plan = PLANS[key];
+  clearPlan();
+  DAYS = plan.days;
+  buildMap();
+  buildSidebar();
+  buildLegend();
+  map.fitBounds(allBounds, { padding: [40, 40] });
+
+  document.getElementById('planSub').textContent = plan.sub;
+  document.getElementById('stDays').textContent = plan.stats.days;
+  document.getElementById('stDrive').textContent = plan.stats.drive;
+  document.getElementById('stCamp').textContent = plan.stats.camp;
+  document.getElementById('stHike').textContent = plan.stats.hike;
+
+  document.querySelectorAll('.plan-btn').forEach(b => {
+    const on = b.dataset.plan === key;
+    b.classList.toggle('active', on);
+    if (on) b.style.setProperty('--plan-color', plan.days[0].color);
+  });
+}
+
+document.getElementById('planToggle').addEventListener('click', e => {
+  const btn = e.target.closest('.plan-btn');
+  if (btn) buildPlan(btn.dataset.plan);
+});
+
+buildPlan('A');
 </script>
 </body>
 </html>
